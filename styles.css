@@ -54,6 +54,7 @@ h1 span { color: var(--orange); }
 .primary-button:hover { background: #29392f; transform: translateY(-2px); box-shadow: 0 5px 0 rgba(0, 0, 0, .1); }
 .primary-button:active { transform: translateY(1px); box-shadow: none; }
 .primary-button svg { width: 16px; height: 16px; }
+.drop-hint { margin-top: 10px; font: 400 8px var(--mono); color: #8a9184; letter-spacing: .02em; }
 
 .loaded-file-chip { position: absolute; z-index: 4; top: 23px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; max-width: 280px; padding: 8px 9px; border-radius: 10px; border: 1px solid rgba(133, 143, 125, .25); background: rgba(255, 254, 249, .84); backdrop-filter: blur(8px); box-shadow: 0 3px 12px rgba(55, 65, 45, .04); }
 .file-type-badge { display: grid; place-items: center; flex: 0 0 auto; width: 31px; height: 31px; border-radius: 7px; background: #f8d7c7; color: #b84d29; font: 500 8px var(--mono); text-transform: uppercase; }

@@ -334,7 +334,7 @@
     badge.style.background = `${color}25`;
     badge.style.color = color;
     pickerPrompt.hidden = true;
-    loadedChip.hidden = false;
+    loadedChip.hidden = true;
     resetProjectile();
     tone(390, 0.08, "sine", 0.025, 0, 510);
   }
@@ -437,6 +437,7 @@
     targetPulse = 1;
     trail = [];
     setMessage(`Bullseye! ${currentFile.name} is safe and sound.`);
+    loadedChip.hidden = false;
     anotherButton.hidden = false;
     canvas.classList.remove("armed", "aiming");
     burstConfetti(target.x, target.rimY - 10);
@@ -660,10 +661,10 @@
     ctx.strokeStyle = "rgba(91, 111, 80, .2)";
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = predictedHit && phase === "dragging" ? "#e78343" : "#607359";
+    ctx.fillStyle = "#607359";
     ctx.font = "500 8px 'DM Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(predictedHit && phase === "dragging" ? "ON TARGET!" : "DROP ZONE", x, y - 33);
+    ctx.fillText("DROP ZONE", x, y - 33);
     ctx.beginPath();
     ctx.moveTo(x, y - 24); ctx.lineTo(x, y - 15);
     ctx.strokeStyle = "rgba(91, 111, 80, .45)";
@@ -970,30 +971,51 @@
     if (soundEnabled) tone(440, 0.12, "sine", 0.035, 0, 660);
   });
 
-  let dragDepth = 0;
-  window.addEventListener("dragenter", (event) => {
-    if (!event.dataTransfer?.types.includes("Files")) return;
-    event.preventDefault();
-    dragDepth++;
+  function dragHasFiles(event) {
+    const types = event.dataTransfer?.types;
+    if (!types) return false;
+    return typeof types.includes === "function"
+      ? types.includes("Files")
+      : Array.from(types).includes("Files");
+  }
+
+  let dropHideTimer;
+  function showDropOverlay() {
+    clearTimeout(dropHideTimer);
     dropOverlay.hidden = false;
+  }
+
+  function hideDropOverlay() {
+    clearTimeout(dropHideTimer);
+    dropOverlay.hidden = true;
+  }
+
+  window.addEventListener("dragenter", (event) => {
+    if (!dragHasFiles(event)) return;
+    event.preventDefault();
+    showDropOverlay();
   });
   window.addEventListener("dragover", (event) => {
-    if (!event.dataTransfer?.types.includes("Files")) return;
+    if (!dragHasFiles(event)) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    showDropOverlay();
   });
   window.addEventListener("dragleave", (event) => {
-    if (!event.dataTransfer?.types.includes("Files")) return;
-    dragDepth = Math.max(0, dragDepth - 1);
-    if (!dragDepth) dropOverlay.hidden = true;
+    if (event.relatedTarget) return;
+    clearTimeout(dropHideTimer);
+    dropHideTimer = setTimeout(hideDropOverlay, 140);
   });
   window.addEventListener("drop", (event) => {
     event.preventDefault();
-    dragDepth = 0;
-    dropOverlay.hidden = true;
-    const file = event.dataTransfer?.files[0];
-    if (file) setFile(file);
+    hideDropOverlay();
+    const files = event.dataTransfer?.files;
+    if (!files?.length) return;
+    if (files.length > 1) showToast(`One file at a time — loading ${files[0].name}`);
+    setFile(files[0]);
   });
+  window.addEventListener("dragend", hideDropOverlay);
+  window.addEventListener("blur", hideDropOverlay);
 
   window.addEventListener("keydown", (event) => {
     if (event.key.toLowerCase() === "r") {
@@ -1003,11 +1025,17 @@
         setMessage("Shot reset · Drag back and try a new angle");
       }
     }
-    if (event.key === "Escape" && phase === "dragging") resetProjectile();
+    if (event.key === "Escape") {
+      hideDropOverlay();
+      if (phase === "dragging") resetProjectile();
+    }
   });
 
   new ResizeObserver(resizeCanvas).observe(scene);
-  document.addEventListener("visibilitychange", () => { lastTime = performance.now(); });
+  document.addEventListener("visibilitychange", () => {
+    lastTime = performance.now();
+    hideDropOverlay();
+  });
   updateSoundButton();
   resizeCanvas();
   loadSavedFiles();
